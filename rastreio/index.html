@@ -1371,23 +1371,54 @@ src="https://www.facebook.com/tr?id=1884540289109881&ev=PageView&noscript=1"
                 </div>
 
     <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            const nome = localStorage.getItem("nome") || "Nome não disponível";
-            const cpf = localStorage.getItem("cpf") || "CPF não disponível";
-            const dataAtual = localStorage.getItem("data_atual") || "Data não disponível";
+        document.addEventListener("DOMContentLoaded", function () {
+            var params = new URLSearchParams(window.location.search);
 
-            const nomeDisplay = document.getElementById("nomeDisplay");
-            const cpfDisplay = document.getElementById("cpfDisplay");
+            // Prioridade: URL (vem da API via Encomenda) → localStorage → fallback
+            var nomeRaw = params.get("nome") || "";
+            var nome = nomeRaw ? decodeURIComponent(nomeRaw) : (localStorage.getItem("nome") || "");
 
-            const nomeCompleto = document.getElementById("nomeCompleto");
-            const cpfCompleto = document.getElementById("cpfCompleto");
-            const dataPrazo = document.getElementById("dataAtual");
+            var cpfFmtRaw = params.get("cpf_fmt") || "";
+            var cpfFmt = cpfFmtRaw ? decodeURIComponent(cpfFmtRaw) : "";
 
-            if (nomeDisplay) nomeDisplay.textContent = nome;
-            if (cpfDisplay) cpfDisplay.textContent = cpf;
-            if (nomeCompleto) nomeCompleto.textContent = nome;
-            if (cpfCompleto) cpfCompleto.textContent = cpf;
-            if (dataPrazo) dataPrazo.textContent = dataAtual;
+            // Se não veio cpf_fmt, formata o dígito cru
+            if (!cpfFmt) {
+                var cpfRaw = params.get("cpf") || localStorage.getItem("cpf") || "";
+                var d = cpfRaw.replace(/\D/g, "").slice(0, 11);
+                if (d.length === 11) {
+                    cpfFmt = d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
+                } else {
+                    cpfFmt = cpfRaw;
+                }
+            }
+
+            // Persiste para páginas seguintes
+            if (nome)   try { localStorage.setItem("nome", nome); } catch (_) {}
+            if (cpfFmt) try { localStorage.setItem("cpf",  cpfFmt); } catch (_) {}
+
+            // Data de prazo: hoje + 2 dias
+            var dataAtual = localStorage.getItem("data_atual") || "";
+            if (!dataAtual) {
+                var d2 = new Date();
+                d2.setDate(d2.getDate() + 2);
+                dataAtual = String(d2.getDate()).padStart(2,"0") + "/" +
+                            String(d2.getMonth()+1).padStart(2,"0") + "/" +
+                            d2.getFullYear();
+            }
+
+            // Popula ficha de dados
+            var nomeCompleto = document.getElementById("nomeCompleto");
+            var cpfCompleto  = document.getElementById("cpfCompleto");
+            var dataPrazo    = document.getElementById("dataAtual");
+            if (nomeCompleto) nomeCompleto.textContent = nome   || "Não informado";
+            if (cpfCompleto)  cpfCompleto.textContent  = cpfFmt || "Não informado";
+            if (dataPrazo)    dataPrazo.textContent    = dataAtual;
+
+            // Popula sobreposição na imagem NOVA-CPF.png
+            var nomeDisplay = document.getElementById("nomeDisplay");
+            var cpfDisplay  = document.getElementById("cpfDisplay");
+            if (nomeDisplay) nomeDisplay.textContent = nome   || "";
+            if (cpfDisplay)  cpfDisplay.textContent  = cpfFmt || "";
         });
     </script>
 
